@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Asesor;
 use App\Models\Bidang;
 use App\Models\DataSkemaSertifikasi;
 use App\Models\JejaringLspBlk;
@@ -616,6 +617,15 @@ class MasterDataController extends Controller
     public function getStatistikLanding()
     {
         try {
+            // 0. Hitung total kapasitas lembaga (hanya angka agregat, tanpa data detail)
+            $totalAsesor = Asesor::whereHas('user', function ($q) {
+                $q->where('status', 'Aktif');
+            })->count();
+
+            $totalTuk = JejaringLspBlk::where('status', 'Aktif')->count();
+
+            $totalSkema = DataSkemaSertifikasi::where('status', 'Aktif')->count();
+
             // 1. Ambil 3 Skema Paling Banyak Diuji
             $topSkema = \Illuminate\Support\Facades\DB::table('pengajuan_ujk_details')
                 ->join('pengajuan_ujk', 'pengajuan_ujk_details.pengajuan_ujk_id', '=', 'pengajuan_ujk.id')
@@ -653,6 +663,9 @@ class MasterDataController extends Controller
             return response()->json([
                 'status' => 'success',
                 'data' => [
+                    'total_asesor' => $totalAsesor,
+                    'total_tuk' => $totalTuk,
+                    'total_skema' => $totalSkema,
                     'top_skema' => $topSkema,
                     'grafik_bulanan' => $chartData
                 ]
@@ -661,7 +674,43 @@ class MasterDataController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Gagal mengambil data statistik landing.',
-                'error_detail' => $e->getMessage()
+                'error_detail' => config('app.debug') ? $e->getMessage() : null
+            ], 500);
+        }
+    }
+
+    public function getSkemaPublik()
+    {
+        try {
+            $skema = DataSkemaSertifikasi::query()
+                ->where('status', 'Aktif')
+                ->with(['bidang:id,namaBidang'])
+                ->select('id', 'kodeSkema', 'namaSkema', 'jenisSkema', 'bidang_id')
+                ->get()
+                ->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'kode_skema' => $item->kodeSkema,
+                        'nama_skema' => $item->namaSkema,
+                        'jenis' => $item->jenisSkema,
+                        'bidang' => $item->bidang ? [
+                            'id' => $item->bidang->id,
+                            'nama_bidang' => $item->bidang->namaBidang,
+                        ] : null,
+                    ];
+                })
+                ->values();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Data skema publik berhasil diambil.',
+                'data' => $skema
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal mengambil data skema publik.',
+                'error_detail' => config('app.debug') ? $e->getMessage() : null
             ], 500);
         }
     }

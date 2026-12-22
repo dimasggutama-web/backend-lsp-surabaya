@@ -16,16 +16,9 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
-Route::prefix('master')->group(function () {
-    Route::get('/bidang', [MasterDataController::class, 'getListBidang']);
-    Route::get('/skema', [MasterDataController::class, 'getListSkema']);
-    Route::get('/jejaring', [MasterDataController::class, 'getListJejaring']);
-    Route::get('/kementerian', [MasterDataController::class, 'getListKementerian']);
-    Route::get('/pekerjaan', [MasterDataController::class, 'getListPekerjaan']);
-    Route::get('/pendidikan', [MasterDataController::class, 'getListPendidikan']);
-    Route::get('/sumber-anggaran', [MasterDataController::class, 'getListSumberAnggaran']);
-    Route::get('/penyilia', [MasterDataController::class, 'getListPenyilia']);
-    Route::get('/asesor', [AsesorController::class, 'getAllAsesor']);
+// Master data publik (hanya data publik & statistik agregat untuk landing page)
+Route::prefix('master')->middleware('throttle:60,1')->group(function () {
+    Route::get('/skema-publik', [MasterDataController::class, 'getSkemaPublik']);
     Route::get('/statistik-landing', [MasterDataController::class, 'getStatistikLanding']);
 });
 
@@ -44,6 +37,19 @@ Route::get('/cek-waktu', function () {
 Route::get('/asesor/sertifikat/{path}', [AsesorController::class, 'sertifikatAsesor'])->where('path', '.*');
 
 Route::middleware('auth:sanctum')->group(function () {
+    // Master data internal (hanya bisa diakses user yang sudah login)
+    Route::prefix('master')->group(function () {
+        Route::get('/bidang', [MasterDataController::class, 'getListBidang']);
+        Route::get('/skema', [MasterDataController::class, 'getListSkema']);
+        Route::get('/jejaring', [MasterDataController::class, 'getListJejaring']);
+        Route::get('/kementerian', [MasterDataController::class, 'getListKementerian']);
+        Route::get('/pekerjaan', [MasterDataController::class, 'getListPekerjaan']);
+        Route::get('/pendidikan', [MasterDataController::class, 'getListPendidikan']);
+        Route::get('/sumber-anggaran', [MasterDataController::class, 'getListSumberAnggaran']);
+        Route::get('/penyilia', [MasterDataController::class, 'getListPenyilia']);
+        Route::get('/asesor', [AsesorController::class, 'getAllAsesor']);
+    });
+
     //Fitur semua user
     Route::get('/getProfile', [UserController::class, 'getProfile']);
     Route::get('/getFotoProfile', [UserController::class, 'getFotoProfile']);
