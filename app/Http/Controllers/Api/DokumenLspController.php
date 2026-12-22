@@ -726,7 +726,11 @@ class DokumenLspController extends Controller
     private function generatePdf(Request $request, $view, $data, $namaFile, $orientasi = 'portrait')
     {
         \Carbon\Carbon::setLocale('id');
+        $ketuaLsp = \App\Models\Penyilia::where('jabatan', 'Ketua LSP')->first();
         // 1. Tangkap parameter dari URL
+        $data['ketuaLsp'] = $ketuaLsp?->namaPenyilia?? 'Ketua LSP Tidak Diketahui';
+        $data['noRegistrasi'] = $ketuaLsp?->noRegistrasi??('nomor registrasi tidak diketahui');
+
         $data['nomorSurat'] = $request->query('nomor_surat', '........./LSP BLK-SBY/........./' . date('Y'));
         
         $tanggalInput = $request->query('tanggal_surat');
